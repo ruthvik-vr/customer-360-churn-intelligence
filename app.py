@@ -37,10 +37,11 @@ st.divider()
 # --------------------------------------------------
 
 st.sidebar.title("🎯 Customer Filters")
-
 st.sidebar.caption("Filter customers to explore business performance.")
 
-contract_options = ["All"] + sorted(df["Contract"].dropna().unique().tolist())
+contract_options = ["All"] + sorted(
+    df["Contract"].dropna().unique().tolist()
+)
 
 selected_contract = st.sidebar.selectbox(
     "Contract Type",
@@ -79,32 +80,40 @@ selected_tenure = st.sidebar.slider(
 )
 
 # --------------------------------------------------
-# APPLY FILTERS
+# APPLY BUSINESS FILTERS
 # --------------------------------------------------
 
-filtered_df = df.copy()
+# This dataset is used for segment analysis.
+# It excludes the Customer Status filter so that
+# segment churn rates remain statistically meaningful.
+
+segment_df = df.copy()
 
 if selected_contract != "All":
-    filtered_df = filtered_df[
-        filtered_df["Contract"] == selected_contract
+    segment_df = segment_df[
+        segment_df["Contract"] == selected_contract
     ]
 
 if selected_internet != "All":
-    filtered_df = filtered_df[
-        filtered_df["InternetService"] == selected_internet
+    segment_df = segment_df[
+        segment_df["InternetService"] == selected_internet
     ]
+
+segment_df = segment_df[
+    segment_df["tenure"].between(
+        selected_tenure[0],
+        selected_tenure[1]
+    )
+]
+
+# Apply all filters for the main dashboard and explorer.
+
+filtered_df = segment_df.copy()
 
 if selected_status != "All":
     filtered_df = filtered_df[
         filtered_df["Churn"] == selected_status
     ]
-
-filtered_df = filtered_df[
-    filtered_df["tenure"].between(
-        selected_tenure[0],
-        selected_tenure[1]
-    )
-]
 
 # --------------------------------------------------
 # FILTERED KPI CALCULATIONS
@@ -131,7 +140,7 @@ avg_monthly_charges = (
 )
 
 # --------------------------------------------------
-# KPI CARDS
+# EXECUTIVE OVERVIEW
 # --------------------------------------------------
 
 st.subheader("Executive Overview")
@@ -201,10 +210,6 @@ if total_customers > 0:
             use_container_width=True
         )
 
-    # --------------------------------------------------
-    # CONTRACT ANALYSIS
-    # --------------------------------------------------
-
     with right:
 
         contract_data = (
@@ -243,7 +248,256 @@ else:
     st.warning("No customers match the selected filters.")
 
 # --------------------------------------------------
-# CUSTOMER DATA PREVIEW
+# STAGE 7.6: TENURE SEGMENTATION
+# --------------------------------------------------
+
+st.divider()
+
+st.header("👥 Customer Segmentation Analysis")
+
+st.caption(
+    "Understand customer groups by relationship duration "
+    "and monthly spending."
+)
+
+if len(segment_df) > 0:
+
+    # TENURE SEGMENTATION
+
+    st.subheader("1. Tenure-Based Segmentation")
+
+    tenure_order = [
+        "New",
+        "Growing",
+        "Established",
+        "Loyal"
+    ]
+
+    tenure_data = (
+        segment_df.groupby("TenureSegment")
+        .agg(
+            Customers=("customerID", "count"),
+            Churned=("Churn", lambda x: (x == "Yes").sum()),
+            Average_Monthly_Charges=("MonthlyCharges", "mean"),
+            Average_Tenure=("tenure", "mean")
+        )
+        .reset_index()
+    )
+
+    tenure_data["Churn Rate"] = (
+        tenure_data["Churned"] /
+        tenure_data["Customers"] * 100
+    )
+
+    tenure_data["TenureSegment"] = pd.Categorical(
+        tenure_data["TenureSegment"],
+        categories=tenure_order,
+        ordered=True
+    )
+
+    tenure_data = tenure_data.sort_values("TenureSegment")
+
+    left, right = st.columns(2)
+
+    with left:
+
+        fig = px.bar(
+            tenure_data,
+            x="TenureSegment",
+            y="Customers",
+            color="TenureSegment",
+            text="Customers",
+            title="Customer Count by Tenure Segment"
+        )
+
+        st.plotly_chart(
+            fig,
+            use_container_width=True
+        )
+
+    with right:
+
+        fig = px.bar(
+            tenure_data,
+            x="TenureSegment",
+            y="Churn Rate",
+            color="TenureSegment",
+            text="Churn Rate",
+            title="Historical Churn Rate by Tenure"
+        )
+
+        fig.update_traces(
+            texttemplate="%{text:.1f}%"
+        )
+
+        st.plotly_chart(
+            fig,
+            use_container_width=True
+        )
+
+    st.dataframe(
+        tenure_data,
+        use_container_width=True,
+        hide_index=True
+    )
+
+    # --------------------------------------------------
+    # VALUE SEGMENTATION
+    # --------------------------------------------------
+
+    st.divider()
+
+    st.subheader("2. Customer Value Segmentation")
+
+    value_order = [
+        "Low",
+        "Medium",
+        "High"
+    ]
+
+    value_data = (
+        segment_df.groupby("ValueSegment")
+        .agg(
+            Customers=("customerID", "count"),
+            Churned=("Churn", lambda x: (x == "Yes").sum()),
+            Average_Monthly_Charges=("MonthlyCharges", "mean"),
+            Average_Total_Charges=("TotalCharges", "mean")
+        )
+        .reset_index()
+    )
+
+    value_data["Churn Rate"] = (
+        value_data["Churned"] /
+        value_data["Customers"] * 100
+    )
+
+    value_data["ValueSegment"] = pd.Categorical(
+        value_data["ValueSegment"],
+        categories=value_order,
+        ordered=True
+    )
+
+    value_data = value_data.sort_values("ValueSegment")
+
+    left, right = st.columns(2)
+
+    with left:
+
+        fig = px.bar(
+            value_data,
+            x="ValueSegment",
+            y="Customers",
+            color="ValueSegment",
+            text="Customers",
+            title="Customer Count by Value Segment"
+        )
+
+        st.plotly_chart(
+            fig,
+            use_container_width=True
+        )
+
+    with right:
+
+        fig = px.bar(
+            value_data,
+            x="ValueSegment",
+            y="Churn Rate",
+            color="ValueSegment",
+            text="Churn Rate",
+            title="Historical Churn Rate by Customer Value"
+        )
+
+        fig.update_traces(
+            texttemplate="%{text:.1f}%"
+        )
+
+        st.plotly_chart(
+            fig,
+            use_container_width=True
+        )
+
+    st.dataframe(
+        value_data,
+        use_container_width=True,
+        hide_index=True
+    )
+
+    # --------------------------------------------------
+    # SEGMENT PERFORMANCE COMPARISON
+    # --------------------------------------------------
+
+    st.divider()
+
+    st.subheader("3. Segment Performance Comparison")
+
+    tenure_comparison = tenure_data[
+        ["TenureSegment", "Customers", "Churned", "Churn Rate"]
+    ].copy()
+
+    tenure_comparison["Segment Type"] = "Tenure"
+
+    tenure_comparison = tenure_comparison.rename(
+        columns={"TenureSegment": "Segment"}
+    )
+
+    value_comparison = value_data[
+        ["ValueSegment", "Customers", "Churned", "Churn Rate"]
+    ].copy()
+
+    value_comparison["Segment Type"] = "Customer Value"
+
+    value_comparison = value_comparison.rename(
+        columns={"ValueSegment": "Segment"}
+    )
+
+    comparison_data = pd.concat(
+        [tenure_comparison, value_comparison],
+        ignore_index=True
+    )
+
+    comparison_data["Segment"] = (
+        comparison_data["Segment"].astype(str)
+    )
+
+    fig = px.bar(
+        comparison_data,
+        x="Segment",
+        y="Churn Rate",
+        color="Segment Type",
+        barmode="group",
+        text="Churn Rate",
+        title="Historical Churn Rate: Tenure vs Customer Value"
+    )
+
+    fig.update_traces(
+        texttemplate="%{text:.1f}%"
+    )
+
+    st.plotly_chart(
+        fig,
+        use_container_width=True
+    )
+
+    st.dataframe(
+        comparison_data,
+        use_container_width=True,
+        hide_index=True
+    )
+
+    st.caption(
+        "Segment churn rates respect Contract, Internet Service "
+        "and Tenure filters, but intentionally ignore the "
+        "Customer Status filter."
+    )
+
+else:
+    st.warning(
+        "No customers available for segmentation with the selected filters."
+    )
+
+# --------------------------------------------------
+# CUSTOMER DATA EXPLORER
 # --------------------------------------------------
 
 st.divider()
