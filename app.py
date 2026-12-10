@@ -957,6 +957,146 @@ else:
         "No ML-evaluated customers match the current dashboard filters. "
         "Change your filters to view predictions."
     )
+
+# --------------------------------------------------
+# STAGE 7.9 - BUSINESS RECOMMENDATIONS
+# --------------------------------------------------
+
+st.header("💼 Business Recommendations & Retention Strategy")
+
+st.write(
+    "Actionable recommendations derived from customer churn, "
+    "segmentation, risk scoring and machine learning analysis."
+)
+
+# --------------------------------------------------
+# KEY BUSINESS FINDINGS
+# --------------------------------------------------
+
+st.subheader("1. Key Business Findings")
+
+col1, col2, col3 = st.columns(3)
+
+col1.metric("Overall Historical Churn", "26.54%")
+col2.metric("High-Risk Customer Churn", "59.08%")
+col3.metric("New + High Value Segment Churn", "67.89%")
+
+st.markdown("""
+- Month-to-month customers show substantially higher churn than customers
+  on longer contracts.
+- New customers have higher historical churn than long-tenure customers.
+- High monthly charges are associated with higher churn.
+- Electronic check users and fiber-optic customers show elevated churn.
+- The high-risk group contains approximately 60.7% of historically churned customers.
+""")
+
+st.divider()
+
+# --------------------------------------------------
+# RETENTION STRATEGIES
+# --------------------------------------------------
+
+st.subheader("2. Recommended Retention Strategies")
+
+recommendations = pd.DataFrame({
+    "Customer Segment": [
+        "New Customers",
+        "Month-to-Month Customers",
+        "High Monthly Charge Customers",
+        "Electronic Check Users",
+        "High-Risk Customers"
+    ],
+    "Business Problem": [
+        "High early-stage churn",
+        "Lower contract commitment",
+        "Higher churn association",
+        "Higher historical churn",
+        "Elevated overall churn risk"
+    ],
+    "Recommended Action": [
+        "Introduce a 90-day onboarding and engagement program.",
+        "Offer suitable annual-plan incentives.",
+        "Review plan value and offer relevant bundles.",
+        "Encourage convenient automatic payment options.",
+        "Prioritize personalized retention outreach."
+    ],
+    "Success Metric": [
+        "90-day retention rate",
+        "Contract conversion rate",
+        "Segment churn rate",
+        "Payment-method adoption",
+        "High-risk customer retention"
+    ]
+})
+
+st.dataframe(
+    recommendations,
+    use_container_width=True,
+    hide_index=True
+)
+
+st.divider()
+
+# --------------------------------------------------
+# SEGMENT-BASED STRATEGY
+# --------------------------------------------------
+
+st.subheader("3. Customer Lifecycle Retention Strategy")
+
+lifecycle_strategy = pd.DataFrame({
+    "Tenure Segment": [
+        "New",
+        "Growing",
+        "Established",
+        "Loyal"
+    ],
+    "Business Priority": [
+        "Very High",
+        "High",
+        "Medium",
+        "Retention & Loyalty"
+    ],
+    "Recommended Strategy": [
+        "Improve onboarding, support and early engagement.",
+        "Use proactive service check-ins and relevant offers.",
+        "Identify service issues and strengthen satisfaction.",
+        "Reward loyalty and introduce referral benefits."
+    ]
+})
+
+st.dataframe(
+    lifecycle_strategy,
+    use_container_width=True,
+    hide_index=True
+)
+
+st.divider()
+
+# --------------------------------------------------
+# BUSINESS IMPACT FRAMEWORK
+# --------------------------------------------------
+
+st.subheader("4. Retention Performance Measurement")
+
+st.markdown("""
+Track the following business KPIs after implementing retention campaigns:
+
+1. Monthly customer churn rate.
+2. Customer retention rate.
+3. High-risk customer retention rate.
+4. Month-to-month to annual contract conversion.
+5. Average revenue per customer.
+6. Customer lifetime value.
+7. Retention campaign success rate.
+
+**Measurement recommendation:** Compare campaign participants with a suitable
+control group before attributing any churn reduction to a retention campaign.
+""")
+
+st.caption(
+    "Recommendations are based on historical associations in the dataset. "
+    "They are proposed business actions, not proven causal effects."
+)
 # ==================================================
 # 10. CUSTOMER DATA EXPLORER
 # ==================================================
