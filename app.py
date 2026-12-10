@@ -22,9 +22,6 @@ def load_data():
     return pd.read_csv("customer_360_dashboard_data.csv")
 
 df = load_data()
-st.write("DEBUG - Actual ValueSegment values:")
-st.write(df["ValueSegment"].value_counts(dropna=False))
-
 
 # --------------------------------------------------
 # DASHBOARD HEADER
@@ -351,12 +348,11 @@ if len(segment_df) > 0:
     st.divider()
 
     st.subheader("2. Customer Value Segmentation")
-
 value_order = [
-    "Low",
-    "Medium",
-    "High"
-] ]
+    "Low Value",
+    "Medium Value",
+    "High Value"
+]
 
     value_data = (
         segment_df.groupby("ValueSegment")
