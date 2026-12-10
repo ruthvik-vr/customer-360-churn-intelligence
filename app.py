@@ -805,7 +805,158 @@ else:
         "No customers available for risk analysis "
         "under the selected filters."
     )
+# --------------------------------------------------
+# STAGE 7.8 - MACHINE LEARNING PREDICTION INTELLIGENCE
+# --------------------------------------------------
 
+st.header("🤖 Machine Learning Prediction Intelligence")
+
+st.write(
+    "Machine learning predictions generated using the "
+    "Random Forest model on the held-out test dataset."
+)
+
+# Keep only customers with actual ML evaluations
+ml_df = filtered_df[
+    filtered_df["ML_Predicted_Churn"] != "Not Evaluated"
+].copy()
+
+# Remove missing probability values
+ml_df = ml_df.dropna(subset=["ML_Churn_Probability"])
+
+if len(ml_df) > 0:
+
+    # --------------------------------------------------
+    # ML PREDICTION KPIs
+    # --------------------------------------------------
+
+    total_evaluated = len(ml_df)
+
+    predicted_churn = (
+        ml_df["ML_Predicted_Churn"] == "Churn"
+    ).sum()
+
+    predicted_retained = (
+        ml_df["ML_Predicted_Churn"] == "Retained"
+    ).sum()
+
+    avg_probability = ml_df["ML_Churn_Probability"].mean()
+
+    col1, col2, col3, col4 = st.columns(4)
+
+    col1.metric("ML Evaluated Customers", f"{total_evaluated:,}")
+    col2.metric("Predicted Churn", f"{predicted_churn:,}")
+    col3.metric("Predicted Retained", f"{predicted_retained:,}")
+    col4.metric("Average Churn Probability", f"{avg_probability:.1%}")
+
+    st.divider()
+
+    # --------------------------------------------------
+    # PREDICTION DISTRIBUTION
+    # --------------------------------------------------
+
+    st.subheader("Machine Learning Prediction Distribution")
+
+    prediction_counts = (
+        ml_df["ML_Predicted_Churn"]
+        .value_counts()
+        .reset_index()
+    )
+
+    prediction_counts.columns = ["Prediction", "Customers"]
+
+    col1, col2 = st.columns(2)
+
+    with col1:
+        fig = px.pie(
+            prediction_counts,
+            names="Prediction",
+            values="Customers",
+            title="Predicted Churn vs Retained",
+            hole=0.45
+        )
+
+        st.plotly_chart(fig, use_container_width=True)
+
+    with col2:
+        fig = px.bar(
+            prediction_counts,
+            x="Prediction",
+            y="Customers",
+            title="Customer Prediction Counts",
+            text="Customers"
+        )
+
+        st.plotly_chart(fig, use_container_width=True)
+
+    # --------------------------------------------------
+    # CHURN PROBABILITY DISTRIBUTION
+    # --------------------------------------------------
+
+    st.subheader("Churn Probability Analysis")
+
+    fig = px.histogram(
+        ml_df,
+        x="ML_Churn_Probability",
+        nbins=20,
+        title="Distribution of Predicted Churn Probabilities",
+        labels={
+            "ML_Churn_Probability": "Predicted Churn Probability"
+        }
+    )
+
+    st.plotly_chart(fig, use_container_width=True)
+
+    # --------------------------------------------------
+    # ML CUSTOMER EXPLORER
+    # --------------------------------------------------
+
+    st.subheader("Machine Learning Customer Explorer")
+
+    prediction_filter = st.selectbox(
+        "Select ML Prediction",
+        ["All", "Churn", "Retained"],
+        key="ml_prediction_filter"
+    )
+
+    ml_explorer = ml_df.copy()
+
+    if prediction_filter != "All":
+        ml_explorer = ml_explorer[
+            ml_explorer["ML_Predicted_Churn"] == prediction_filter
+        ]
+
+    ml_explorer = ml_explorer.sort_values(
+        "ML_Churn_Probability",
+        ascending=False
+    )
+
+    st.dataframe(
+        ml_explorer[
+            [
+                "customerID",
+                "tenure",
+                "Contract",
+                "MonthlyCharges",
+                "RiskLevel",
+                "RiskScore",
+                "ML_Predicted_Churn",
+                "ML_Churn_Probability"
+            ]
+        ].head(100),
+        use_container_width=True
+    )
+
+    st.caption(
+        "Predictions are available only for evaluated test customers. "
+        "Churn probabilities are model estimates, not guarantees."
+    )
+
+else:
+    st.info(
+        "No ML-evaluated customers match the current dashboard filters. "
+        "Change your filters to view predictions."
+    )
 # ==================================================
 # 10. CUSTOMER DATA EXPLORER
 # ==================================================
