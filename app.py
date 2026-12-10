@@ -16,10 +16,8 @@ st.set_page_config(
 # --------------------------------------------------
 # LOAD DATA
 # --------------------------------------------------
-
-@st.cache_data
-def load_data():
-   st.write("Risk Level Distribution")
+df = load_data()
+st.write("Risk Level Distribution")
 st.write(df["RiskLevel"].value_counts(dropna=False))
 
 st.write("Risk Score Statistics")
@@ -32,7 +30,8 @@ st.write(
         Churned=("Churn", lambda x: (x == "Yes").sum())
     )
 )
-# --------------------------------------------------
+@st.cache_data
+-------------------------------------------
 # DASHBOARD HEADER
 # --------------------------------------------------
 
