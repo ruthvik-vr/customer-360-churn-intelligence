@@ -22,6 +22,8 @@ def load_data():
     return pd.read_csv("customer_360_dashboard_data.csv")
 
 df = load_data()
+st.write("DEBUG - Actual ValueSegment values:")
+st.write(df["ValueSegment"].value_counts(dropna=False))
 
 # --------------------------------------------------
 # DASHBOARD HEADER
