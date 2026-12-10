@@ -24,23 +24,220 @@ def load_data():
 df = load_data()
 
 # --------------------------------------------------
-# TEMPORARY RISK DIAGNOSTICS
+# STAGE 7.7: CHURN RISK INTELLIGENCE
 # --------------------------------------------------
 
-st.write("Risk Level Distribution")
-st.write(df["RiskLevel"].value_counts(dropna=False))
+st.divider()
 
-st.write("Risk Score Statistics")
-st.write(df["RiskScore"].describe())
+st.header("🚨 Churn Risk Intelligence")
 
-st.write("Risk Level vs Historical Churn")
-
-st.write(
-    df.groupby("RiskLevel").agg(
-        Customers=("customerID", "count"),
-        Churned=("Churn", lambda x: (x == "Yes").sum())
-    )
+st.caption(
+    "Identify customer groups with elevated historical churn "
+    "using the rule-based customer risk score."
 )
+
+# Use segment_df so the Customer Status filter does not
+# distort historical churn rates.
+
+risk_df = segment_df.copy()
+
+if len(risk_df) > 0:
+
+    risk_order = ["Low", "Medium", "High"]
+
+    # RISK SUMMARY
+
+    risk_summary = (
+        risk_df.groupby("RiskLevel", observed=False)
+        .agg(
+            Customers=("customerID", "count"),
+            Churned=("Churn", lambda x: (x == "Yes").sum()),
+            Average_Risk_Score=("RiskScore", "mean")
+        )
+        .reset_index()
+    )
+
+    risk_summary["Churn Rate"] = (
+        risk_summary["Churned"] /
+        risk_summary["Customers"] * 100
+    )
+
+    risk_summary["RiskLevel"] = pd.Categorical(
+        risk_summary["RiskLevel"],
+        categories=risk_order,
+        ordered=True
+    )
+
+    risk_summary = risk_summary.sort_values("RiskLevel")
+
+    # RISK KPI CARDS
+
+    high_risk = risk_df[
+        risk_df["RiskLevel"] == "High"
+    ]
+
+    medium_risk = risk_df[
+        risk_df["RiskLevel"] == "Medium"
+    ]
+
+    low_risk = risk_df[
+        risk_df["RiskLevel"] == "Low"
+    ]
+
+    c1, c2, c3 = st.columns(3)
+
+    c1.metric("High-Risk Customers", f"{len(high_risk):,}")
+    c2.metric("Medium-Risk Customers", f"{len(medium_risk):,}")
+    c3.metric("Low-Risk Customers", f"{len(low_risk):,}")
+
+    st.divider()
+
+    # RISK DISTRIBUTION
+
+    st.subheader("1. Customer Risk Distribution")
+
+    left, right = st.columns(2)
+
+    with left:
+
+        fig = px.pie(
+            risk_summary,
+            names="RiskLevel",
+            values="Customers",
+            title="Customer Distribution by Risk Level",
+            hole=0.45
+        )
+
+        st.plotly_chart(
+            fig,
+            use_container_width=True
+        )
+
+    with right:
+
+        fig = px.bar(
+            risk_summary,
+            x="RiskLevel",
+            y="Customers",
+            color="RiskLevel",
+            text="Customers",
+            title="Number of Customers by Risk Level"
+        )
+
+        st.plotly_chart(
+            fig,
+            use_container_width=True
+        )
+
+    # HISTORICAL CHURN BY RISK
+
+    st.divider()
+
+    st.subheader("2. Historical Churn by Risk Level")
+
+    fig = px.bar(
+        risk_summary,
+        x="RiskLevel",
+        y="Churn Rate",
+        color="RiskLevel",
+        text="Churn Rate",
+        title="Historical Churn Rate Across Risk Categories"
+    )
+
+    fig.update_traces(
+        texttemplate="%{text:.1f}%"
+    )
+
+    st.plotly_chart(
+        fig,
+        use_container_width=True
+    )
+
+    st.dataframe(
+        risk_summary,
+        use_container_width=True,
+        hide_index=True
+    )
+
+    # RISK SCORE DISTRIBUTION
+
+    st.divider()
+
+    st.subheader("3. Risk Score Analysis")
+
+    fig = px.histogram(
+        risk_df,
+        x="RiskScore",
+        color="RiskLevel",
+        barmode="group",
+        title="Customer Distribution Across Risk Scores",
+        labels={
+            "RiskScore": "Rule-Based Risk Score",
+            "count": "Number of Customers"
+        }
+    )
+
+    st.plotly_chart(
+        fig,
+        use_container_width=True
+    )
+
+    # HIGH-RISK CUSTOMER EXPLORER
+
+    st.divider()
+
+    st.subheader("4. Customer Risk Explorer")
+
+    selected_risk = st.selectbox(
+        "Select Risk Category",
+        ["All Risk Levels", "High", "Medium", "Low"],
+        key="risk_explorer_filter"
+    )
+
+    risk_customers = risk_df.copy()
+
+    if selected_risk != "All Risk Levels":
+        risk_customers = risk_customers[
+            risk_customers["RiskLevel"] == selected_risk
+        ]
+
+    risk_customers = risk_customers.sort_values(
+        by="RiskScore",
+        ascending=False
+    )
+
+    display_columns = [
+        "customerID",
+        "tenure",
+        "Contract",
+        "MonthlyCharges",
+        "RiskScore",
+        "RiskLevel",
+        "Churn"
+    ]
+
+    st.write(
+        f"Customers displayed: {len(risk_customers):,}"
+    )
+
+    st.dataframe(
+        risk_customers[display_columns].head(100),
+        use_container_width=True,
+        hide_index=True
+    )
+
+    st.caption(
+        "Risk scores are rule-based indicators derived from "
+        "historical customer characteristics. They are not "
+        "guaranteed predictions of future churn."
+    )
+
+else:
+    st.warning(
+        "No customers available for risk analysis under the selected filters."
+    )
+
+# CUSTOMER DATA EXPLORER
 
 # --------------------------------------------------
 # DASHBOARD HEADER
