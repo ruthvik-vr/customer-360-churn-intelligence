@@ -3,9 +3,9 @@ import streamlit as st
 import pandas as pd
 import plotly.express as px
 
-# --------------------------------------------------
-# PAGE CONFIGURATION
-# --------------------------------------------------
+# ==================================================
+# 1. PAGE CONFIGURATION
+# ==================================================
 
 st.set_page_config(
     page_title="Customer 360 | Churn Intelligence",
@@ -13,9 +13,9 @@ st.set_page_config(
     layout="wide"
 )
 
-# --------------------------------------------------
-# LOAD DATA
-# --------------------------------------------------
+# ==================================================
+# 2. LOAD DATA
+# ==================================================
 
 @st.cache_data
 def load_data():
@@ -23,237 +23,28 @@ def load_data():
 
 df = load_data()
 
-# --------------------------------------------------
-# STAGE 7.7: CHURN RISK INTELLIGENCE
-# --------------------------------------------------
-
-st.divider()
-
-st.header("🚨 Churn Risk Intelligence")
-
-st.caption(
-    "Identify customer groups with elevated historical churn "
-    "using the rule-based customer risk score."
-)
-
-# Use segment_df so the Customer Status filter does not
-# distort historical churn rates.
-
-risk_df = segment_df.copy()
-
-if len(risk_df) > 0:
-
-    risk_order = ["Low", "Medium", "High"]
-
-    # RISK SUMMARY
-
-    risk_summary = (
-        risk_df.groupby("RiskLevel", observed=False)
-        .agg(
-            Customers=("customerID", "count"),
-            Churned=("Churn", lambda x: (x == "Yes").sum()),
-            Average_Risk_Score=("RiskScore", "mean")
-        )
-        .reset_index()
-    )
-
-    risk_summary["Churn Rate"] = (
-        risk_summary["Churned"] /
-        risk_summary["Customers"] * 100
-    )
-
-    risk_summary["RiskLevel"] = pd.Categorical(
-        risk_summary["RiskLevel"],
-        categories=risk_order,
-        ordered=True
-    )
-
-    risk_summary = risk_summary.sort_values("RiskLevel")
-
-    # RISK KPI CARDS
-
-    high_risk = risk_df[
-        risk_df["RiskLevel"] == "High"
-    ]
-
-    medium_risk = risk_df[
-        risk_df["RiskLevel"] == "Medium"
-    ]
-
-    low_risk = risk_df[
-        risk_df["RiskLevel"] == "Low"
-    ]
-
-    c1, c2, c3 = st.columns(3)
-
-    c1.metric("High-Risk Customers", f"{len(high_risk):,}")
-    c2.metric("Medium-Risk Customers", f"{len(medium_risk):,}")
-    c3.metric("Low-Risk Customers", f"{len(low_risk):,}")
-
-    st.divider()
-
-    # RISK DISTRIBUTION
-
-    st.subheader("1. Customer Risk Distribution")
-
-    left, right = st.columns(2)
-
-    with left:
-
-        fig = px.pie(
-            risk_summary,
-            names="RiskLevel",
-            values="Customers",
-            title="Customer Distribution by Risk Level",
-            hole=0.45
-        )
-
-        st.plotly_chart(
-            fig,
-            use_container_width=True
-        )
-
-    with right:
-
-        fig = px.bar(
-            risk_summary,
-            x="RiskLevel",
-            y="Customers",
-            color="RiskLevel",
-            text="Customers",
-            title="Number of Customers by Risk Level"
-        )
-
-        st.plotly_chart(
-            fig,
-            use_container_width=True
-        )
-
-    # HISTORICAL CHURN BY RISK
-
-    st.divider()
-
-    st.subheader("2. Historical Churn by Risk Level")
-
-    fig = px.bar(
-        risk_summary,
-        x="RiskLevel",
-        y="Churn Rate",
-        color="RiskLevel",
-        text="Churn Rate",
-        title="Historical Churn Rate Across Risk Categories"
-    )
-
-    fig.update_traces(
-        texttemplate="%{text:.1f}%"
-    )
-
-    st.plotly_chart(
-        fig,
-        use_container_width=True
-    )
-
-    st.dataframe(
-        risk_summary,
-        use_container_width=True,
-        hide_index=True
-    )
-
-    # RISK SCORE DISTRIBUTION
-
-    st.divider()
-
-    st.subheader("3. Risk Score Analysis")
-
-    fig = px.histogram(
-        risk_df,
-        x="RiskScore",
-        color="RiskLevel",
-        barmode="group",
-        title="Customer Distribution Across Risk Scores",
-        labels={
-            "RiskScore": "Rule-Based Risk Score",
-            "count": "Number of Customers"
-        }
-    )
-
-    st.plotly_chart(
-        fig,
-        use_container_width=True
-    )
-
-    # HIGH-RISK CUSTOMER EXPLORER
-
-    st.divider()
-
-    st.subheader("4. Customer Risk Explorer")
-
-    selected_risk = st.selectbox(
-        "Select Risk Category",
-        ["All Risk Levels", "High", "Medium", "Low"],
-        key="risk_explorer_filter"
-    )
-
-    risk_customers = risk_df.copy()
-
-    if selected_risk != "All Risk Levels":
-        risk_customers = risk_customers[
-            risk_customers["RiskLevel"] == selected_risk
-        ]
-
-    risk_customers = risk_customers.sort_values(
-        by="RiskScore",
-        ascending=False
-    )
-
-    display_columns = [
-        "customerID",
-        "tenure",
-        "Contract",
-        "MonthlyCharges",
-        "RiskScore",
-        "RiskLevel",
-        "Churn"
-    ]
-
-    st.write(
-        f"Customers displayed: {len(risk_customers):,}"
-    )
-
-    st.dataframe(
-        risk_customers[display_columns].head(100),
-        use_container_width=True,
-        hide_index=True
-    )
-
-    st.caption(
-        "Risk scores are rule-based indicators derived from "
-        "historical customer characteristics. They are not "
-        "guaranteed predictions of future churn."
-    )
-
-else:
-    st.warning(
-        "No customers available for risk analysis under the selected filters."
-    )
-
-# CUSTOMER DATA EXPLORER
-
-# --------------------------------------------------
-# DASHBOARD HEADER
-# --------------------------------------------------
+# ==================================================
+# 3. DASHBOARD HEADER
+# ==================================================
 
 st.title("📊 Customer 360 – Churn Intelligence")
-st.caption("Interactive Customer Analytics and Churn Intelligence Platform")
+
+st.caption(
+    "Interactive Customer Analytics, Segmentation "
+    "and Machine Learning Intelligence Platform"
+)
 
 st.divider()
 
-# --------------------------------------------------
-# SIDEBAR FILTERS
-# --------------------------------------------------
+# ==================================================
+# 4. SIDEBAR FILTERS
+# ==================================================
 
 st.sidebar.title("🎯 Customer Filters")
-st.sidebar.caption("Filter customers to explore business performance.")
+
+st.sidebar.caption(
+    "Filter customers to explore business performance."
+)
 
 contract_options = ["All"] + sorted(
     df["Contract"].dropna().unique().tolist()
@@ -295,13 +86,12 @@ selected_tenure = st.sidebar.slider(
     value=(min_tenure, max_tenure)
 )
 
-# --------------------------------------------------
-# APPLY BUSINESS FILTERS
-# --------------------------------------------------
+# ==================================================
+# 5. APPLY FILTERS
+# ==================================================
 
-# This dataset is used for segment analysis.
-# It excludes the Customer Status filter so that
-# segment churn rates remain statistically meaningful.
+# segment_df excludes Customer Status intentionally.
+# This ensures historical churn rates remain meaningful.
 
 segment_df = df.copy()
 
@@ -322,7 +112,7 @@ segment_df = segment_df[
     )
 ]
 
-# Apply all filters for the main dashboard and explorer.
+# filtered_df applies all four filters.
 
 filtered_df = segment_df.copy()
 
@@ -331,9 +121,11 @@ if selected_status != "All":
         filtered_df["Churn"] == selected_status
     ]
 
-# --------------------------------------------------
-# FILTERED KPI CALCULATIONS
-# --------------------------------------------------
+# ==================================================
+# 6. EXECUTIVE OVERVIEW
+# ==================================================
+
+st.subheader("Executive Overview")
 
 total_customers = len(filtered_df)
 
@@ -354,12 +146,6 @@ avg_monthly_charges = (
     filtered_df["MonthlyCharges"].mean()
     if total_customers > 0 else 0
 )
-
-# --------------------------------------------------
-# EXECUTIVE OVERVIEW
-# --------------------------------------------------
-
-st.subheader("Executive Overview")
 
 col1, col2, col3, col4 = st.columns(4)
 
@@ -389,9 +175,9 @@ st.caption(
 
 st.divider()
 
-# --------------------------------------------------
-# CHURN DISTRIBUTION
-# --------------------------------------------------
+# ==================================================
+# 7. CUSTOMER CHURN ANALYSIS
+# ==================================================
 
 st.subheader("Customer Churn Analysis")
 
@@ -410,7 +196,10 @@ if total_customers > 0:
 
         churn_counts["Customer Status"] = (
             churn_counts["Customer Status"]
-            .map({"Yes": "Churned", "No": "Retained"})
+            .map({
+                "Yes": "Churned",
+                "No": "Retained"
+            })
         )
 
         fig = px.pie(
@@ -432,7 +221,10 @@ if total_customers > 0:
             filtered_df.groupby("Contract")
             .agg(
                 Customers=("customerID", "count"),
-                Churned=("Churn", lambda x: (x == "Yes").sum())
+                Churned=(
+                    "Churn",
+                    lambda x: (x == "Yes").sum()
+                )
             )
             .reset_index()
         )
@@ -461,11 +253,13 @@ if total_customers > 0:
         )
 
 else:
-    st.warning("No customers match the selected filters.")
+    st.warning(
+        "No customers match the selected filters."
+    )
 
-# --------------------------------------------------
-# STAGE 7.6: TENURE SEGMENTATION
-# --------------------------------------------------
+# ==================================================
+# 8. STAGE 7.6 – CUSTOMER SEGMENTATION
+# ==================================================
 
 st.divider()
 
@@ -478,7 +272,9 @@ st.caption(
 
 if len(segment_df) > 0:
 
-    # TENURE SEGMENTATION
+    # ----------------------------------------------
+    # 8A. TENURE SEGMENTATION
+    # ----------------------------------------------
 
     st.subheader("1. Tenure-Based Segmentation")
 
@@ -490,11 +286,19 @@ if len(segment_df) > 0:
     ]
 
     tenure_data = (
-        segment_df.groupby("TenureSegment")
+        segment_df.groupby(
+            "TenureSegment",
+            observed=True
+        )
         .agg(
             Customers=("customerID", "count"),
-            Churned=("Churn", lambda x: (x == "Yes").sum()),
-            Average_Monthly_Charges=("MonthlyCharges", "mean"),
+            Churned=(
+                "Churn",
+                lambda x: (x == "Yes").sum()
+            ),
+            Average_Monthly_Charges=(
+                "MonthlyCharges", "mean"
+            ),
             Average_Tenure=("tenure", "mean")
         )
         .reset_index()
@@ -511,7 +315,9 @@ if len(segment_df) > 0:
         ordered=True
     )
 
-    tenure_data = tenure_data.sort_values("TenureSegment")
+    tenure_data = tenure_data.sort_values(
+        "TenureSegment"
+    )
 
     left, right = st.columns(2)
 
@@ -557,9 +363,9 @@ if len(segment_df) > 0:
         hide_index=True
     )
 
-    # --------------------------------------------------
-    # VALUE SEGMENTATION
-    # --------------------------------------------------
+    # ----------------------------------------------
+    # 8B. VALUE SEGMENTATION
+    # ----------------------------------------------
 
     st.divider()
 
@@ -572,12 +378,22 @@ if len(segment_df) > 0:
     ]
 
     value_data = (
-        segment_df.groupby("ValueSegment")
+        segment_df.groupby(
+            "ValueSegment",
+            observed=True
+        )
         .agg(
             Customers=("customerID", "count"),
-            Churned=("Churn", lambda x: (x == "Yes").sum()),
-            Average_Monthly_Charges=("MonthlyCharges", "mean"),
-            Average_Total_Charges=("TotalCharges", "mean")
+            Churned=(
+                "Churn",
+                lambda x: (x == "Yes").sum()
+            ),
+            Average_Monthly_Charges=(
+                "MonthlyCharges", "mean"
+            ),
+            Average_Total_Charges=(
+                "TotalCharges", "mean"
+            )
         )
         .reset_index()
     )
@@ -593,7 +409,9 @@ if len(segment_df) > 0:
         ordered=True
     )
 
-    value_data = value_data.sort_values("ValueSegment")
+    value_data = value_data.sort_values(
+        "ValueSegment"
+    )
 
     left, right = st.columns(2)
 
@@ -639,37 +457,53 @@ if len(segment_df) > 0:
         hide_index=True
     )
 
-  
-    # --------------------------------------------------
-    # SEGMENT PERFORMANCE COMPARISON
-    # --------------------------------------------------
+    # ----------------------------------------------
+    # 8C. SEGMENT PERFORMANCE COMPARISON
+    # ----------------------------------------------
 
     st.divider()
 
     st.subheader("3. Segment Performance Comparison")
 
     tenure_comparison = tenure_data[
-        ["TenureSegment", "Customers", "Churned", "Churn Rate"]
+        [
+            "TenureSegment",
+            "Customers",
+            "Churned",
+            "Churn Rate"
+        ]
     ].copy()
 
     tenure_comparison["Segment Type"] = "Tenure"
 
     tenure_comparison = tenure_comparison.rename(
-        columns={"TenureSegment": "Segment"}
+        columns={
+            "TenureSegment": "Segment"
+        }
     )
 
     value_comparison = value_data[
-        ["ValueSegment", "Customers", "Churned", "Churn Rate"]
+        [
+            "ValueSegment",
+            "Customers",
+            "Churned",
+            "Churn Rate"
+        ]
     ].copy()
 
     value_comparison["Segment Type"] = "Customer Value"
 
     value_comparison = value_comparison.rename(
-        columns={"ValueSegment": "Segment"}
+        columns={
+            "ValueSegment": "Segment"
+        }
     )
 
     comparison_data = pd.concat(
-        [tenure_comparison, value_comparison],
+        [
+            tenure_comparison,
+            value_comparison
+        ],
         ignore_index=True
     )
 
@@ -710,12 +544,271 @@ if len(segment_df) > 0:
 
 else:
     st.warning(
-        "No customers available for segmentation with the selected filters."
+        "No customers available for segmentation "
+        "with the selected filters."
     )
 
-# --------------------------------------------------
-# CUSTOMER DATA EXPLORER
-# --------------------------------------------------
+# ==================================================
+# 9. STAGE 7.7 – CHURN RISK INTELLIGENCE
+# ==================================================
+
+st.divider()
+
+st.header("🚨 Churn Risk Intelligence")
+
+st.caption(
+    "Identify customer groups with elevated historical churn "
+    "using the rule-based customer risk score."
+)
+
+# Use segment_df to prevent Customer Status
+# filtering from distorting historical churn rates.
+
+risk_df = segment_df.copy()
+
+if len(risk_df) > 0:
+
+    risk_order = [
+        "Low",
+        "Medium",
+        "High"
+    ]
+
+    # ----------------------------------------------
+    # 9A. RISK SUMMARY
+    # ----------------------------------------------
+
+    risk_summary = (
+        risk_df.groupby(
+            "RiskLevel",
+            observed=True
+        )
+        .agg(
+            Customers=("customerID", "count"),
+            Churned=(
+                "Churn",
+                lambda x: (x == "Yes").sum()
+            ),
+            Average_Risk_Score=(
+                "RiskScore", "mean"
+            )
+        )
+        .reset_index()
+    )
+
+    risk_summary["Churn Rate"] = (
+        risk_summary["Churned"] /
+        risk_summary["Customers"] * 100
+    )
+
+    risk_summary["RiskLevel"] = pd.Categorical(
+        risk_summary["RiskLevel"],
+        categories=risk_order,
+        ordered=True
+    )
+
+    risk_summary = risk_summary.sort_values(
+        "RiskLevel"
+    )
+
+    # ----------------------------------------------
+    # 9B. RISK KPI CARDS
+    # ----------------------------------------------
+
+    high_risk = risk_df[
+        risk_df["RiskLevel"] == "High"
+    ]
+
+    medium_risk = risk_df[
+        risk_df["RiskLevel"] == "Medium"
+    ]
+
+    low_risk = risk_df[
+        risk_df["RiskLevel"] == "Low"
+    ]
+
+    c1, c2, c3 = st.columns(3)
+
+    c1.metric(
+        "High-Risk Customers",
+        f"{len(high_risk):,}"
+    )
+
+    c2.metric(
+        "Medium-Risk Customers",
+        f"{len(medium_risk):,}"
+    )
+
+    c3.metric(
+        "Low-Risk Customers",
+        f"{len(low_risk):,}"
+    )
+
+    # ----------------------------------------------
+    # 9C. RISK DISTRIBUTION
+    # ----------------------------------------------
+
+    st.divider()
+
+    st.subheader("1. Customer Risk Distribution")
+
+    left, right = st.columns(2)
+
+    with left:
+
+        fig = px.pie(
+            risk_summary,
+            names="RiskLevel",
+            values="Customers",
+            title="Customer Distribution by Risk Level",
+            hole=0.45
+        )
+
+        st.plotly_chart(
+            fig,
+            use_container_width=True
+        )
+
+    with right:
+
+        fig = px.bar(
+            risk_summary,
+            x="RiskLevel",
+            y="Customers",
+            color="RiskLevel",
+            text="Customers",
+            title="Number of Customers by Risk Level"
+        )
+
+        st.plotly_chart(
+            fig,
+            use_container_width=True
+        )
+
+    # ----------------------------------------------
+    # 9D. HISTORICAL CHURN BY RISK
+    # ----------------------------------------------
+
+    st.divider()
+
+    st.subheader("2. Historical Churn by Risk Level")
+
+    fig = px.bar(
+        risk_summary,
+        x="RiskLevel",
+        y="Churn Rate",
+        color="RiskLevel",
+        text="Churn Rate",
+        title="Historical Churn Rate Across Risk Categories"
+    )
+
+    fig.update_traces(
+        texttemplate="%{text:.1f}%"
+    )
+
+    st.plotly_chart(
+        fig,
+        use_container_width=True
+    )
+
+    st.dataframe(
+        risk_summary,
+        use_container_width=True,
+        hide_index=True
+    )
+
+    # ----------------------------------------------
+    # 9E. RISK SCORE DISTRIBUTION
+    # ----------------------------------------------
+
+    st.divider()
+
+    st.subheader("3. Risk Score Analysis")
+
+    fig = px.histogram(
+        risk_df,
+        x="RiskScore",
+        color="RiskLevel",
+        barmode="group",
+        title="Customer Distribution Across Risk Scores",
+        labels={
+            "RiskScore": "Rule-Based Risk Score",
+            "count": "Number of Customers"
+        }
+    )
+
+    st.plotly_chart(
+        fig,
+        use_container_width=True
+    )
+
+    # ----------------------------------------------
+    # 9F. CUSTOMER RISK EXPLORER
+    # ----------------------------------------------
+
+    st.divider()
+
+    st.subheader("4. Customer Risk Explorer")
+
+    selected_risk = st.selectbox(
+        "Select Risk Category",
+        [
+            "All Risk Levels",
+            "High",
+            "Medium",
+            "Low"
+        ],
+        key="risk_explorer_filter"
+    )
+
+    risk_customers = risk_df.copy()
+
+    if selected_risk != "All Risk Levels":
+
+        risk_customers = risk_customers[
+            risk_customers["RiskLevel"] == selected_risk
+        ]
+
+    risk_customers = risk_customers.sort_values(
+        by="RiskScore",
+        ascending=False
+    )
+
+    display_columns = [
+        "customerID",
+        "tenure",
+        "Contract",
+        "MonthlyCharges",
+        "RiskScore",
+        "RiskLevel",
+        "Churn"
+    ]
+
+    st.write(
+        f"Customers displayed: {len(risk_customers):,}"
+    )
+
+    st.dataframe(
+        risk_customers[display_columns].head(100),
+        use_container_width=True,
+        hide_index=True
+    )
+
+    st.caption(
+        "Risk scores are rule-based historical indicators. "
+        "They are not guaranteed predictions of future churn."
+    )
+
+else:
+
+    st.warning(
+        "No customers available for risk analysis "
+        "under the selected filters."
+    )
+
+# ==================================================
+# 10. CUSTOMER DATA EXPLORER
+# ==================================================
 
 st.divider()
 
