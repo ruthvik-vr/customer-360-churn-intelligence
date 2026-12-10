@@ -17,6 +17,8 @@ st.set_page_config(
 # LOAD DATA
 # --------------------------------------------------
 df = load_data()
+
+# TEMPORARY RISK DIAGNOSTICS
 st.write("Risk Level Distribution")
 st.write(df["RiskLevel"].value_counts(dropna=False))
 
@@ -30,7 +32,9 @@ st.write(
         Churned=("Churn", lambda x: (x == "Yes").sum())
     )
 )
-@st.cache_data
+
+# DASHBOARD HEADER
+st.title("📊 Customer 360 – Churn Intelligence")
 # --------------------------------------------------
 # DASHBOARD HEADER
 # --------------------------------------------------
