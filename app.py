@@ -42,8 +42,6 @@ st.write(
     )
 )
 
-# DASHBOARD HEADER
-st.title("📊 Customer 360 – Churn Intelligence")
 # --------------------------------------------------
 # DASHBOARD HEADER
 # --------------------------------------------------
