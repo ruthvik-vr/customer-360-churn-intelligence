@@ -348,11 +348,12 @@ if len(segment_df) > 0:
     st.divider()
 
     st.subheader("2. Customer Value Segmentation")
-value_order = [
-    "Low Value",
-    "Medium Value",
-    "High Value"
-]
+
+    value_order = [
+        "Low Value",
+        "Medium Value",
+        "High Value"
+    ]
 
     value_data = (
         segment_df.groupby("ValueSegment")
@@ -422,6 +423,7 @@ value_order = [
         hide_index=True
     )
 
+  
     # --------------------------------------------------
     # SEGMENT PERFORMANCE COMPARISON
     # --------------------------------------------------
