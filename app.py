@@ -16,9 +16,17 @@ st.set_page_config(
 # --------------------------------------------------
 # LOAD DATA
 # --------------------------------------------------
+
+@st.cache_data
+def load_data():
+    return pd.read_csv("customer_360_dashboard_data.csv")
+
 df = load_data()
 
+# --------------------------------------------------
 # TEMPORARY RISK DIAGNOSTICS
+# --------------------------------------------------
+
 st.write("Risk Level Distribution")
 st.write(df["RiskLevel"].value_counts(dropna=False))
 
@@ -26,6 +34,7 @@ st.write("Risk Score Statistics")
 st.write(df["RiskScore"].describe())
 
 st.write("Risk Level vs Historical Churn")
+
 st.write(
     df.groupby("RiskLevel").agg(
         Customers=("customerID", "count"),
