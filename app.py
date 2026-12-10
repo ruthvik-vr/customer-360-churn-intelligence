@@ -22,6 +22,11 @@ def load_data():
     return pd.read_csv("customer_360_dashboard_data.csv")
 
 df = load_data()
+st.write("Risk columns:", df.columns.tolist())
+st.write("Risk level distribution:")
+st.write(df["RiskLevel"].value_counts(dropna=False))
+st.write("Risk score distribution:")
+st.write(df["RiskScore"].describe())
 
 # --------------------------------------------------
 # DASHBOARD HEADER
